@@ -15,7 +15,7 @@ An AI-powered document assistant that lets you have a natural conversation with 
 - 🔍 **RAG pipeline** — retrieves the most relevant chunks before answering
 - 📌 **Source citations** — every answer shows which page it came from
 - 🗂️ **Multi-PDF support** — upload multiple PDFs with separate chat histories
-- ⚡ **Fast answers** — powered by LLaMA 3.1 via Groq
+- ⚡ **Fast answers** — powered by an open-weight LLM via Groq
 
 ---
 
@@ -25,8 +25,8 @@ An AI-powered document assistant that lets you have a natural conversation with 
 |---|---|
 | Backend | FastAPI (Python) |
 | Vector DB | ChromaDB |
-| Embeddings | HuggingFace Inference API (`all-MiniLM-L6-v2`) |
-| LLM | LLaMA 3.1 8B via Groq |
+| Embeddings | `all-MiniLM-L6-v2` via ChromaDB's local ONNX embedder |
+| LLM | `openai/gpt-oss-20b` via Groq |
 | Frontend | HTML, CSS, JavaScript |
 | Deployment | Render |
 
@@ -35,7 +35,7 @@ An AI-powered document assistant that lets you have a natural conversation with 
 ## How It Works
 
 1. **Upload** — PDF is parsed and split into overlapping text chunks
-2. **Embed** — each chunk is converted to a vector embedding via HuggingFace
+2. **Embed** — each chunk is converted to a vector embedding locally (ONNX, no external API)
 3. **Store** — embeddings are stored in ChromaDB (one collection per PDF)
 4. **Query** — user question is embedded and matched against stored chunks
 5. **Answer** — top matching chunks are sent to LLaMA 3.1 as context, which generates the answer
@@ -47,7 +47,6 @@ An AI-powered document assistant that lets you have a natural conversation with 
 ### Prerequisites
 - Python 3.11+
 - Groq API key — [console.groq.com](https://console.groq.com)
-- HuggingFace API key — [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
 
 ### Installation
 
@@ -71,7 +70,6 @@ Create a `.env` file in the root directory:
 
 ```
 GROQ_API_KEY=your_groq_api_key_here
-HF_API_KEY=your_huggingface_api_key_here
 ```
 
 ### Run
@@ -109,7 +107,7 @@ Deployed on **Render** as a web service.
 
 - **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `python main.py`
-- **Environment Variables:** `GROQ_API_KEY`, `HF_API_KEY`
+- **Environment Variables:** `GROQ_API_KEY`
 
 ---
 
