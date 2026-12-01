@@ -281,6 +281,13 @@
             border-bottom-left-radius: 3px;
         }
 
+        .answer-text p { margin: 0 0 8px; }
+        .answer-text p:last-child { margin-bottom: 0; }
+        .answer-text ul, .answer-text ol { margin: 4px 0 8px 18px; }
+        .answer-text table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 12px; }
+        .answer-text th, .answer-text td { border: 1px solid var(--border); padding: 4px 8px; }
+        .answer-text h1, .answer-text h2, .answer-text h3 { font-size: 14px; margin: 8px 0 4px; }
+
         .sources {
             display: flex;
             gap: 5px;
@@ -521,8 +528,11 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+
     <script>
-        const API = "https://chat-with-pdf-doa4.onrender.com"
+        const API = ""
         let chatHistories = {}
         let chatMessages  = {}
         let activePdf     = null
@@ -636,7 +646,7 @@
                 msg.innerHTML = `
                     <div class="avatar">AI</div>
                     <div class="bubble">
-                        ${text}
+                        <div class="answer-text">${DOMPurify.sanitize(marked.parse(text))}</div>
                         ${sources.length ? `<div class="sources">${sources.map(s=>`<span class="source-badge">${s}</span>`).join("")}</div>` : ""}
                     </div>`
             } else {

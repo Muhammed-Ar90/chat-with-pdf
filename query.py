@@ -1,26 +1,21 @@
 import os
-import requests
 from dotenv import load_dotenv
 from groq import Groq
 import chromadb
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+
+_embedder = DefaultEmbeddingFunction()
 
 load_dotenv()
 
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
 
-HF_API_KEY = os.getenv("HF_API_KEY")
-HF_URL = "https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction"
 
 def get_embedding(text: str) -> list:
-    response = requests.post(
-        HF_URL,
-        headers={"Authorization": f"Bearer {HF_API_KEY}"},
-        json={"inputs": text, "options": {"wait_for_model": True}}
-    )
-    return response.json()
+    return [float(x) for x in _embedder([text])[0]]
 
-def get_relevant_chunks(question: str, collection_name: str, n_results: int = 3) -> list:
+def get_relevant_chunks(question: str, collection_name: str, n_results: int = 5) -> list:
     collection = chroma_client.get_or_create_collection(name=collection_name)
     question_embedding = get_embedding(question)
 
@@ -42,9 +37,10 @@ def generate_answer(question: str, chunks: list, chat_history: list = []) -> str
     for chunk in chunks:
         context += f"[Page {chunk['page']}]\n{chunk['text']}\n\n"
 
-    system_prompt = f"""You are a helpful assistant for answering questions about a document.
+    system_prompt = f"""You are a helpful assistant for answering questions about a document(pdf).
 Answer the question based only on the context below.
-If the answer is not in the context, say "I could not find the answer in the document."
+If the answer is not in the context, say "I could not find the answer in the document.
+Answer in plain text. Do not use tables or markdown formatting. For lists, put each item on its own line starting with "- "."
 
 Context:
 {context}"""
@@ -58,7 +54,7 @@ Context:
     messages.append({"role": "user", "content": question})
 
     response = groq_client.chat.completions.create(
-        model="llama-3.1-8b-instant",
+        model="openai/gpt-oss-20b",
         messages=messages
     )
 
@@ -71,5 +67,5 @@ def ask(question: str, collection_name: str, chat_history: list = []) -> dict:
     return {
         "question": question,
         "answer": answer,
-        "sources": [f"Page {chunk['page']}" for chunk in chunks]
+        "sources": [f"Page {p}" for p in sorted({chunk['page'] for chunk in chunks})]
     }

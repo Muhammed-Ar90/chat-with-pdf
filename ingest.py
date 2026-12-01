@@ -1,13 +1,12 @@
 import os
-import requests
 import fitz
 import chromadb
 from dotenv import load_dotenv
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+
+_embedder = DefaultEmbeddingFunction()
 
 load_dotenv()
-
-HF_API_KEY = os.getenv("HF_API_KEY")
-HF_URL = "https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction"
 
 def extract_text_from_pdf(pdf_path: str) -> list:
     doc = fitz.open(pdf_path)
@@ -49,28 +48,12 @@ def split_into_chunks(pages: list, chunk_size: int = 1000, overlap: int = 200) -
     return chunks
 
 
-def get_embedding(text: str) -> list:
-    response = requests.post(
-        HF_URL,
-        headers={"Authorization": f"Bearer {HF_API_KEY}"},
-        json={"inputs": text, "options": {"wait_for_model": True}}
-    )
-    return response.json()
-
-
 def embed_chunks(chunks: list) -> list:
     texts = [chunk["text"] for chunk in chunks]
-
-    response = requests.post(
-        HF_URL,
-        headers={"Authorization": f"Bearer {HF_API_KEY}"},
-        json={"inputs": texts, "options": {"wait_for_model": True}}
-    )
-
-    embeddings = response.json()
+    embeddings = _embedder(texts)
 
     for i, chunk in enumerate(chunks):
-        chunk["embedding"] = embeddings[i]
+        chunk["embedding"] = [float(x) for x in embeddings[i]]
 
     return chunks
 
